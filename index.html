@@ -199,6 +199,7 @@
         <div class="legend">
             <span class="legend-item personal-holiday-cell"><strong>Personal Holiday</strong> — Wendy's choice (reduces 28-day entitlement)</span>
             <span class="legend-item family-holiday-cell"><strong>Family Holiday</strong> — Employer-directed non-working day, covered by TOIL credit (8hrs per day)</span>
+            <span class="legend-item" style="background:#e3f2fd;"><strong>✈ Trip day</strong> — travelling with the family (clause 4.3): £200/day for up to 12 hrs, plus £23/hr after 10pm or beyond 12 hrs. Hours still recorded, but paid at the day rate, not hourly</span>
             <span class="legend-item" style="background:#fff8dc;"><strong>🔸 Weekend</strong> — counts toward weekly 32hr threshold; hours over 32 that week = overtime</span>
         </div>
 
@@ -259,7 +260,9 @@
                     <strong>Regular Pay:</strong> £<span id="regularPayDisplay">0.00</span><br>
                     <strong>Holiday Pay:</strong> £<span id="holidayPayDisplay">0.00</span><br>
                     <strong>Overtime Pay:</strong> £<span id="overtimePayDisplay">0.00</span><br>
-                    <strong>Proxy Parenting:</strong> £<span id="proxyPaySummary">0.00</span>
+                    <strong>Proxy Parenting:</strong> £<span id="proxyPaySummary">0.00</span><br>
+                    <strong>Trip Pay (cl. 4.3):</strong> £<span id="tripPayDisplay">0.00</span><br>
+                    <small style="color:#666;"><span id="tripDaysDisplay">0</span> trip days × £200 + <span id="tripExtraDisplay">0.00</span> extra hrs × £23</small>
                 </div>
                 <div style="text-align:center;">
                     <button class="btn btn-info" onclick="saveData()" style="margin-bottom:10px;width:100%;">💾 Save Data</button>
@@ -273,11 +276,12 @@
         <div class="card">
             <h3>📋 For Nannytax Submission</h3>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;">
-                <div><strong>Hours Worked:</strong> <span id="submissionHours">0.00</span></div>
+                <div><strong>Hours Worked (excl. trip days):</strong> <span id="submissionHours">0.00</span></div>
                 <div><strong>Regular Pay:</strong> £<span id="submissionPay">0.00</span></div>
                 <div><strong>Holiday Pay:</strong> £<span id="submissionHolidayPay">0.00</span></div>
                 <div><strong>Overtime Pay:</strong> £<span id="submissionOvertimePay">0.00</span></div>
                 <div><strong>Proxy Parenting:</strong> £<span id="submissionProxy">0.00</span></div>
+                <div><strong>Trip Days (cl. 4.3):</strong> <span id="submissionTripDays">0</span> × £200 + <span id="submissionTripExtra">0.00</span> hrs × £23 = £<span id="submissionTripPay">0.00</span></div>
                 <div style="font-weight:bold;color:#2c3e50;"><strong>Total Gross:</strong> £<span id="submissionTotal">0.00</span></div>
             </div>
             <p style="font-size:12px;color:#888;margin-top:10px;">Note: Proxy parenting pay is typically submitted separately as it is paid the following month per Schedule 4.</p>
@@ -384,6 +388,25 @@
 // ═══════════════════════════════════════════
 const HOURLY_RATE = 23.00;
 const CONTRACT_HOURS_PER_WEEK = 32;
+// Travel with the family (contract clause 4.3 / variation section 5)
+const TRIP_DAY_RATE = 200;      // £ per trip day, covers up to 12 hrs availability
+const TRIP_MAX_HOURS = 12;      // hours covered by the day rate (before 10pm)
+const TRIP_LATE_HOUR = 22;      // care after 22:00 paid hourly on top
+
+// Hours on a trip day that are paid on top of the £200 day rate:
+// time after 10pm, plus any time before 10pm beyond 12 hours.
+function tripExtraHours(dateStr) {
+    const tIn = el('timeIn_' + dateStr)?.value, tOut = el('timeOut_' + dateStr)?.value;
+    if (!tIn || !tOut) return 0;
+    const toH = t => { const [h, m] = t.split(':').map(Number); return h + m / 60; };
+    let start = toH(tIn), end = toH(tOut);
+    if (end <= start) end += 24;
+    const total = end - start;
+    const after10 = Math.max(0, end - Math.max(start, TRIP_LATE_HOUR));
+    const before10 = total - after10;
+    return after10 + Math.max(0, before10 - TRIP_MAX_HOURS);
+}
+function isTripDay(dateStr) { return !!el('trip_' + dateStr)?.checked; }
 const ANNUAL_HOLIDAY_DAYS = 28;
 const PROXY_DAILY_RATE = 1264 / 7; // £180.571...
 const EMPLOYMENT_START = '2025-08-11';
@@ -571,14 +594,14 @@ function generateTimesheet() {
 
         if (isWeekend) {
             // Weekend: only time in/out and comments. No holiday fields.
-            row.innerHTML = `<td class="date-cell" style="background:#fef3b8;color:#856404;">${dayName}${weekendLabel}, ${dayDate}</td>
+            row.innerHTML = `<td class="date-cell" style="background:#fef3b8;color:#856404;">${dayName}${weekendLabel}, ${dayDate}<br><label style="font-size:10px;font-weight:normal;cursor:pointer;"><input type="checkbox" id="trip_${dateStr}" onchange="updateTotals();saveData();"> ✈ Trip day</label></td>
                 <td><input type="time" class="time-input" id="timeIn_${dateStr}" onchange="calculateHours('${dateStr}');saveData();"></td>
                 <td><input type="time" class="time-input" id="timeOut_${dateStr}" onchange="calculateHours('${dateStr}');saveData();"></td>
                 <td class="hours-cell" style="background:#fef9e7;"><span id="hours_${dateStr}">0.00</span></td>
                 <td style="background:#f5f5f5;color:#aaa;font-size:11px;" colspan="3">Weekend — counts toward weekly 32hr threshold</td>
                 <td><input type="text" id="comments_${dateStr}" placeholder="Notes..." style="width:100%;border:none;background:transparent;" onchange="saveData();"></td>`;
         } else {
-            row.innerHTML = `<td class="date-cell">${dayName}, ${dayDate}</td>
+            row.innerHTML = `<td class="date-cell">${dayName}, ${dayDate}<br><label style="font-size:10px;font-weight:normal;cursor:pointer;"><input type="checkbox" id="trip_${dateStr}" onchange="updateTotals();saveData();"> ✈ Trip day</label></td>
                 <td><input type="time" class="time-input" id="timeIn_${dateStr}" onchange="calculateHours('${dateStr}');saveData();"></td>
                 <td><input type="time" class="time-input" id="timeOut_${dateStr}" onchange="calculateHours('${dateStr}');saveData();"></td>
                 <td class="hours-cell"><span id="hours_${dateStr}">0.00</span></td>
@@ -659,6 +682,7 @@ function updateTotals() {
     let totalFamilyHolidayHours = 0;
     let totalEmployerDirectedHolidayHours = 0;
     let totalToilCreatingHours = 0;
+    let tripDays = 0, tripHours = 0, tripExtra = 0;
 
 
     // Week tracking
@@ -686,6 +710,11 @@ function updateTotals() {
 
         totalWorkedHours += dayHours;
         if (isWeekend) weekendHours += dayHours;
+        if (isTripDay(dateStr)) {
+            tripDays++;
+            tripHours += dayHours;
+            tripExtra += tripExtraHours(dateStr);
+        }
 
         if (!isWeekend) {
             const dayPersonalHol = parseFloat(el('personalHoliday_' + dateStr)?.value || 0);
@@ -735,8 +764,11 @@ function updateTotals() {
     // Day of week doesn't matter — Mon–Sun total vs 32hr threshold.
     // For weeks that span two months, only days in this month are counted
     // (the other month handles its own portion).
+    // Trip days are paid at the day rate, so their hours don't count toward
+    // overtime/TOIL, and each weekday trip day uses 6.4hrs of the 32hr threshold.
     let overtimeHours = 0;
     let weeklyHoursAccumulator = 0;
+    let weeklyThreshold = CONTRACT_HOURS_PER_WEEK;
     let weekBoundaryDow = -1; // track when a new week starts (Monday=1)
 
     for (let d = new Date(firstDay); d <= lastDay; d.setDate(d.getDate() + 1)) {
@@ -747,13 +779,18 @@ function updateTotals() {
         // New week starts on Monday
         if (dow === 1 && d > firstDay) {
             // Flush previous week
-            overtimeHours += Math.max(0, weeklyHoursAccumulator - CONTRACT_HOURS_PER_WEEK);
+            overtimeHours += Math.max(0, weeklyHoursAccumulator - weeklyThreshold);
             weeklyHoursAccumulator = 0;
+            weeklyThreshold = CONTRACT_HOURS_PER_WEEK;
         }
-        weeklyHoursAccumulator += dayHours;
+        if (isTripDay(dateStr)) {
+            if (dow >= 1 && dow <= 5) weeklyThreshold = Math.max(0, weeklyThreshold - CONTRACT_HOURS_PER_WEEK / 5);
+        } else {
+            weeklyHoursAccumulator += dayHours;
+        }
     }
     // Flush final partial week
-    overtimeHours += Math.max(0, weeklyHoursAccumulator - CONTRACT_HOURS_PER_WEEK);
+    overtimeHours += Math.max(0, weeklyHoursAccumulator - weeklyThreshold);
 
     // TOIL credit calculations
     // Wendy is paid for all hours including overtime each month.
@@ -778,12 +815,15 @@ function updateTotals() {
     const netToilCarryForward = toilCreditRemaining + overtimeHours; // remaining credit + new OT earned
 
     // Pay calculations — all hours paid at £23/hr, Wendy always receives full pay
-    const regularHours = Math.max(0, totalWorkedHours - overtimeHours);
+    // Hours paid hourly = all hours except trip days (trip days paid at day rate)
+    const paidHours = totalWorkedHours - tripHours;
+    const tripPay = (tripDays * TRIP_DAY_RATE) + (tripExtra * HOURLY_RATE);
+    const regularHours = Math.max(0, paidHours - overtimeHours);
     const regularPay = regularHours * HOURLY_RATE;
     // Family holiday covered by TOIL credit — only personal holiday reduces entitlement and generates holiday pay
     const holidayPay = totalPersonalHolidayHours * HOURLY_RATE;
     const overtimePay = overtimeHours * HOURLY_RATE;
-    const totalPay = (totalWorkedHours * HOURLY_RATE) + holidayPay; // Proxy paid separately
+    const totalPay = (paidHours * HOURLY_RATE) + holidayPay + tripPay; // Proxy paid separately
     const remainingOvertimeAfterToil = overtimeHours; // All OT paid — shown for reference
 
     // Holiday balance
@@ -842,7 +882,13 @@ function updateTotals() {
     setText('overtimePayDisplay', overtimePay.toFixed(2));
     setText('totalPay', totalPay.toFixed(2));
 
-    setText('submissionHours', totalWorkedHours.toFixed(2));
+    setText('tripDaysDisplay', tripDays.toString());
+    setText('tripExtraDisplay', tripExtra.toFixed(2));
+    setText('tripPayDisplay', tripPay.toFixed(2));
+    setText('submissionTripDays', tripDays.toString());
+    setText('submissionTripExtra', tripExtra.toFixed(2));
+    setText('submissionTripPay', tripPay.toFixed(2));
+    setText('submissionHours', paidHours.toFixed(2));
     setText('submissionPay', regularPay.toFixed(2));
     setText('submissionHolidayPay', holidayPay.toFixed(2));
     setText('submissionOvertimePay', overtimePay.toFixed(2));
@@ -853,7 +899,7 @@ function updateTotals() {
     // to prevent empty month records polluting holiday balance calculations
     const hasData = totalWorkedHours > 0 || totalPersonalHolidayHours > 0 ||
                     totalEmployerDirectedHolidayHours > 0 || currentBankHolidays > 0 ||
-                    proxyTotalPay > 0 || totalFamilyHolidayHours > 0;
+                    proxyTotalPay > 0 || totalFamilyHolidayHours > 0 || tripDays > 0;
     if (hasData) {
         saveMonthlyData(monthStr, {
             year: year,
@@ -866,6 +912,9 @@ function updateTotals() {
             toilBalance: netToilCarryForward,  // TOIL credit balance (positive = credit available)
             overtimeHours: overtimeHours,
             proxyPay: proxyTotalPay,
+            tripDays: tripDays,
+            tripExtraHours: tripExtra,
+            tripPay: tripPay,
             grossPay: totalPay
         });
     }
@@ -1252,7 +1301,7 @@ function generateCSV() {
     const [yearStr, monthStr2] = monthStr.split('-');
     const year = parseInt(yearStr), month = parseInt(monthStr2);
     const monthName = new Date(year, month - 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-    let csv = 'Date,Day,Time In,Time Out,Hours,Personal Holiday,Family Holiday,Comments\n';
+    let csv = 'Date,Day,Trip Day,Time In,Time Out,Hours,Personal Holiday,Family Holiday,Comments\n';
     const firstDay = new Date(year, month - 1, 1), lastDay = new Date(year, month, 0);
     for (let d = new Date(firstDay); d <= lastDay; d.setDate(d.getDate() + 1)) {
         const dateStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -1264,7 +1313,8 @@ function generateCSV() {
         const ph = el('personalHoliday_' + dateStr)?.value || '';
         const fh = el('familyHoliday_' + dateStr)?.value || '';
         const comments = (el('comments_' + dateStr)?.value || '').replace(/"/g, '""');
-        csv += `${dateFormat},${dayName},${timeIn},${timeOut},${hours},${ph},${fh},"${comments}"\n`;
+        const trip = isTripDay(dateStr) ? 'Yes' : '';
+        csv += `${dateFormat},${dayName},${trip},${timeIn},${timeOut},${hours},${ph},${fh},"${comments}"\n`;
     }
     downloadFile(csv, 'text/csv', `Wendy_Ballard_Timesheet_${monthName.replace(' ', '_')}.csv`);
     showStatus('Monthly CSV exported.', 'success');
@@ -1385,7 +1435,8 @@ function printTimesheet() {
         weekFH += parseFloat(fh) || 0;
 
         const rowStyle = isWeekend ? ' style="background:#fff8dc;"' : '';
-        const dateLabel = isWeekend ? `<strong>${dayName}, ${dayDate} 🔸</strong>` : `${dayName}, ${dayDate}`;
+        const tripMark = isTripDay(dateStr) ? ' ✈ Trip' : '';
+        const dateLabel = isWeekend ? `<strong>${dayName}, ${dayDate} 🔸${tripMark}</strong>` : `${dayName}, ${dayDate}${tripMark}`;
         rows += `<tr${rowStyle}><td style="text-align:left;">${dateLabel}</td><td>${timeIn}</td><td>${timeOut}</td><td>${hours}</td><td>${ph}</td><td>${fh}</td><td>${comments}</td></tr>`;
 
         currentWeekDates.push(dateStr);
@@ -1426,6 +1477,8 @@ ${rows}</table>
 ${overflowPrintRows}<div class="summary">
 <h3>Monthly Summary</h3>
 <p><strong>Total Hours Worked:</strong> ${totalHours}</p>
+<p><strong>Hours paid hourly (excl. trip days):</strong> ${el('submissionHours')?.textContent || '0.00'}</p>
+<p><strong>Trip days (clause 4.3):</strong> ${el('tripDaysDisplay')?.textContent || '0'} × £200 + ${el('tripExtraDisplay')?.textContent || '0.00'} hrs × £23 = £${el('tripPayDisplay')?.textContent || '0.00'}</p>
 <p><strong>TOIL credit carried from previous month:</strong> ${toilFrom} hrs</p>
 <p><strong>Bank Holidays this month:</strong> ${bankHols} days</p>
 <p><strong>TOIL credit to carry forward:</strong> ${toilBal} hrs</p>
