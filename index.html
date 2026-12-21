@@ -135,7 +135,7 @@
         <!-- TOIL -->
         <div class="toil-tracking-section">
             <h3 style="margin-top:0;color:#c2185b;">⏱️ TOIL (Time Off In Lieu) Management</h3>
-            <p style="font-size:12px;color:#555;margin:0 0 12px 0;">Wendy is paid for all hours including overtime each month. When she cannot work due to your circumstances, TOIL credit earned from previous overtime covers her contract pay. Enter non-working days in the timesheet rows using the Family Holiday column (no TOIL checkbox) — those hours are covered by the TOIL credit balance below.</p>
+            <p style="font-size:12px;color:#555;margin:0 0 12px 0;">Wendy is paid for all hours including overtime each month. When she cannot work due to your circumstances, TOIL credit earned from previous overtime covers her contract pay. Enter non-working days in the timesheet rows using the Family Holiday column — those hours are covered by the TOIL credit balance below.</p>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;">
                 <div>
                     <strong>TOIL credit carried from previous month:</strong>
@@ -173,7 +173,7 @@
                 <div>
                     <strong>Bank Holidays this month:</strong>
                     <input type="number" id="currentBankHolidays" value="0" min="0" step="0.5" onchange="updateTotals();saveData();" style="width:50px;margin-left:5px;"> days<br>
-                    <small>Statutory holidays (counts against entitlement)</small>
+                    <small>Statutory holidays (counts against entitlement). From Jan 2027, each one not worked is paid at 8 hrs.</small>
                 </div>
                 <div>
                     <strong>Personal holiday this month:</strong> <span id="personalHolidaysThisMonth">0.00</span> days<br>
@@ -199,7 +199,7 @@
         <div class="legend">
             <span class="legend-item personal-holiday-cell"><strong>Personal Holiday</strong> — Wendy's choice (reduces 28-day entitlement)</span>
             <span class="legend-item family-holiday-cell"><strong>Family Holiday</strong> — Employer-directed non-working day, covered by TOIL credit (8hrs per day)</span>
-            <span class="legend-item" style="background:#e3f2fd;"><strong>✈ Trip day</strong> — travelling with the family (clause 4.3): £200/day for up to 12 hrs, plus £23/hr after 10pm or beyond 12 hrs. Hours still recorded, but paid at the day rate, not hourly</span>
+            <span class="legend-item" style="background:#e3f2fd;"><strong>✈ Trip day</strong> — travelling with the family (clause 4.3): £200/day for up to 12 hrs, plus £23/hr beyond 12 hrs (from Jan 2027; before that, after 10pm or beyond 12 hrs). Hours still recorded, but paid at the day rate, not hourly</span>
             <span class="legend-item" style="background:#fff8dc;"><strong>🔸 Weekend</strong> — counts toward weekly 32hr threshold; hours over 32 that week = overtime</span>
         </div>
 
@@ -249,7 +249,7 @@
                     <strong>Hours Worked (incl. weekends):</strong> <span id="totalHours">0.00</span><br>
                     <strong>Weekday Contract Hours:</strong> <span id="contractHours">0.00</span><br>
                     <strong>Overtime Hours:</strong> <span id="overtimeHours">0.00</span><br>
-                    <small style="color:#666;">(Weekday over-contract + all weekend hours)</small>
+                    <small style="color:#666;">(hours over 32 in each Mon–Sun week, excluding trip days)</small>
                 </div>
                 <div>
                     <strong>TOIL Credit Used This Month:</strong> <span id="toilOffset">0.00</span> hrs<br>
@@ -260,6 +260,8 @@
                     <strong>Regular Pay:</strong> £<span id="regularPayDisplay">0.00</span><br>
                     <strong>Holiday Pay:</strong> £<span id="holidayPayDisplay">0.00</span><br>
                     <strong>Overtime Pay:</strong> £<span id="overtimePayDisplay">0.00</span><br>
+                    <strong>Bank Holiday Pay:</strong> £<span id="bankHolidayPayDisplay">0.00</span><br>
+                    <strong>Days off covered by credit:</strong> £<span id="creditDaysPayDisplay">0.00</span><br>
                     <strong>Proxy Parenting:</strong> £<span id="proxyPaySummary">0.00</span><br>
                     <strong>Trip Pay (cl. 4.3):</strong> £<span id="tripPayDisplay">0.00</span><br>
                     <small style="color:#666;"><span id="tripDaysDisplay">0</span> trip days × £200 + <span id="tripExtraDisplay">0.00</span> extra hrs × £23</small>
@@ -280,6 +282,8 @@
                 <div><strong>Regular Pay:</strong> £<span id="submissionPay">0.00</span></div>
                 <div><strong>Holiday Pay:</strong> £<span id="submissionHolidayPay">0.00</span></div>
                 <div><strong>Overtime Pay:</strong> £<span id="submissionOvertimePay">0.00</span></div>
+                <div><strong>Bank Holiday Pay:</strong> £<span id="submissionBankHolidayPay">0.00</span></div>
+                <div><strong>Days off covered by credit:</strong> £<span id="submissionCreditDaysPay">0.00</span></div>
                 <div><strong>Proxy Parenting:</strong> £<span id="submissionProxy">0.00</span></div>
                 <div><strong>Trip Days (cl. 4.3):</strong> <span id="submissionTripDays">0</span> × £200 + <span id="submissionTripExtra">0.00</span> hrs × £23 = £<span id="submissionTripPay">0.00</span></div>
                 <div style="font-weight:bold;color:#2c3e50;"><strong>Total Gross:</strong> £<span id="submissionTotal">0.00</span></div>
@@ -309,7 +313,7 @@
             <div class="card">
                 <h3>TOIL Balance</h3>
                 <div class="metric" id="dashboardToilBalance">0</div>
-                <p>Hours of TOIL debt outstanding</p>
+                <p>Hours of credit available</p>
             </div>
         </div>
         <div class="card">
@@ -329,10 +333,7 @@
             <h3>Annual Summary Report</h3>
             <div style="margin-bottom:20px;">
                 <label><strong>Year:</strong></label>
-                <select id="yearSelect" onchange="generateAnnualReport()">
-                    <option value="2026">2026</option>
-                    <option value="2025" selected>2025</option>
-                </select>
+                <select id="yearSelect" onchange="generateAnnualReport()"></select>
             </div>
             <div id="annualReportContent"></div>
         </div>
@@ -391,7 +392,12 @@ const CONTRACT_HOURS_PER_WEEK = 32;
 // Travel with the family (contract clause 4.3 / variation section 5)
 const TRIP_DAY_RATE = 200;      // £ per trip day, covers up to 12 hrs availability
 const TRIP_MAX_HOURS = 12;      // hours covered by the day rate (before 10pm)
-const TRIP_LATE_HOUR = 22;      // care after 22:00 paid hourly on top
+const TRIP_LATE_HOUR = 22;      // care after 22:00 paid hourly on top (rule before Jan 2027)
+// Rules that apply from January 2027 onwards. Earlier months keep the old rules
+// so they still match the payslips Nannytax actually issued.
+const NEW_RULES_FROM = '2027-01';
+const BANK_HOLIDAY_HOURS = 8;   // hours paid per bank holiday not worked (from Jan 2027)
+function newRules() { return getCurrentMonth() >= NEW_RULES_FROM; }
 
 // Hours on a trip day that are paid on top of the £200 day rate:
 // time after 10pm, plus any time before 10pm beyond 12 hours.
@@ -402,6 +408,8 @@ function tripExtraHours(dateStr) {
     let start = toH(tIn), end = toH(tOut);
     if (end <= start) end += 24;
     const total = end - start;
+    // From Jan 2027: the £200 covers any 12 hours; only hours beyond 12 are paid extra
+    if (newRules()) return Math.max(0, total - TRIP_MAX_HOURS);
     const after10 = Math.max(0, end - Math.max(start, TRIP_LATE_HOUR));
     const before10 = total - after10;
     return after10 + Math.max(0, before10 - TRIP_MAX_HOURS);
@@ -822,8 +830,12 @@ function updateTotals() {
     const regularPay = regularHours * HOURLY_RATE;
     // Family holiday covered by TOIL credit — only personal holiday reduces entitlement and generates holiday pay
     const holidayPay = totalPersonalHolidayHours * HOURLY_RATE;
+    // From Jan 2027: bank holidays not worked are paid at 8 hrs each,
+    // and days off covered by overtime credit are shown as paid at 8 hrs each
+    const bankHolidayPay = newRules() ? currentBankHolidays * BANK_HOLIDAY_HOURS * HOURLY_RATE : 0;
+    const creditDaysPay = newRules() ? totalEmployerDirectedHolidayHours * HOURLY_RATE : 0;
     const overtimePay = overtimeHours * HOURLY_RATE;
-    const totalPay = (paidHours * HOURLY_RATE) + holidayPay + tripPay; // Proxy paid separately
+    const totalPay = (paidHours * HOURLY_RATE) + holidayPay + bankHolidayPay + creditDaysPay + tripPay; // Proxy paid separately
     const remainingOvertimeAfterToil = overtimeHours; // All OT paid — shown for reference
 
     // Holiday balance
@@ -880,6 +892,10 @@ function updateTotals() {
     setText('regularPayDisplay', regularPay.toFixed(2));
     setText('holidayPayDisplay', holidayPay.toFixed(2));
     setText('overtimePayDisplay', overtimePay.toFixed(2));
+    setText('bankHolidayPayDisplay', bankHolidayPay.toFixed(2));
+    setText('creditDaysPayDisplay', creditDaysPay.toFixed(2));
+    setText('submissionBankHolidayPay', bankHolidayPay.toFixed(2));
+    setText('submissionCreditDaysPay', creditDaysPay.toFixed(2));
     setText('totalPay', totalPay.toFixed(2));
 
     setText('tripDaysDisplay', tripDays.toString());
@@ -915,6 +931,8 @@ function updateTotals() {
             tripDays: tripDays,
             tripExtraHours: tripExtra,
             tripPay: tripPay,
+            bankHolidayPay: bankHolidayPay,
+            creditDaysPay: creditDaysPay,
             grossPay: totalPay
         });
     }
@@ -933,6 +951,7 @@ function calculateHolidayBalance(forYear, currentMonthStr) {
     Object.keys(allData).forEach(month => {
         const monthYear = parseInt(month.split('-')[0]);
         if (monthYear !== year) return;
+        if (month === currentMonthStr) return; // live values added below
         const data = allData[month];
         bankHols += data.bankHolidays || 0;
         personalHols += (data.personalHolidayHours || 0) / 8;
@@ -943,11 +962,11 @@ function calculateHolidayBalance(forYear, currentMonthStr) {
     if (currentMonthStr) {
         const monthYear = parseInt(currentMonthStr.split('-')[0]);
         if (monthYear === year) {
-            const curBankHols = parseFloat(el('currentBankHolidays')?.value || 0);
-            // Add live values if this month isn't yet in allData
-            if (!allData[currentMonthStr]) {
-                bankHols += curBankHols;
-            }
+            // Use what is on screen now for the month being edited
+            bankHols += parseFloat(el('currentBankHolidays')?.value || 0);
+            document.querySelectorAll('[id^="personalHoliday_"]').forEach(i => {
+                personalHols += (parseFloat(i.value) || 0) / 8;
+            });
         }
     }
 
@@ -1517,6 +1536,8 @@ window.onload = function() {
     const now = new Date();
     const defaultMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
     el('monthSelect').value = defaultMonth;
+    const ys = el('yearSelect');
+    for (let y = now.getFullYear() + 1; y >= 2025; y--) ys.add(new Option(y, y, false, y === now.getFullYear()));
     generateTimesheet();
     updateLastSaveDisplay();
 };
