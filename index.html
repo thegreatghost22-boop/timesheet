@@ -280,7 +280,6 @@
                     <strong>Holiday Pay:</strong> £<span id="holidayPayDisplay">0.00</span><br>
                     <strong>Overtime Pay:</strong> £<span id="overtimePayDisplay">0.00</span><br>
                     <strong>Bank Holiday Pay:</strong> £<span id="bankHolidayPayDisplay">0.00</span><br>
-                    <strong>Days off covered by credit:</strong> £<span id="creditDaysPayDisplay">0.00</span><br>
                     <strong>Proxy Parenting:</strong> £<span id="proxyPaySummary">0.00</span><br>
                     <strong>Overnight Allowance:</strong> £<span id="overnightPaySummary">0.00</span><br>
                     <strong>Trip Pay (cl. 4.3):</strong> £<span id="tripPayDisplay">0.00</span><br>
@@ -303,7 +302,6 @@
                 <div><strong>Holiday Pay:</strong> £<span id="submissionHolidayPay">0.00</span></div>
                 <div><strong>Overtime Pay:</strong> £<span id="submissionOvertimePay">0.00</span></div>
                 <div><strong>Bank Holiday Pay:</strong> £<span id="submissionBankHolidayPay">0.00</span></div>
-                <div><strong>Days off covered by credit:</strong> £<span id="submissionCreditDaysPay">0.00</span></div>
                 <div><strong>Proxy Parenting:</strong> £<span id="submissionProxy">0.00</span></div>
                 <div><strong>Overnight Allowance:</strong> £<span id="submissionOvernightPay">0.00</span></div>
                 <div><strong>Trip Days (cl. 4.3):</strong> <span id="submissionTripDays">0</span> × £200 + <span id="submissionTripExtra">0.00</span> hrs × £23 = £<span id="submissionTripPay">0.00</span></div>
@@ -908,11 +906,10 @@ function updateTotals() {
     // From Jan 2027: bank holidays not worked are paid at 8 hrs each,
     // and days off covered by overtime credit are shown as paid at 8 hrs each
     const bankHolidayPay = newRules() ? currentBankHolidays * BANK_HOLIDAY_HOURS * HOURLY_RATE : 0;
-    const creditDaysPay = newRules() ? totalEmployerDirectedHolidayHours * HOURLY_RATE : 0;
     const overtimePay = overtimeHours * HOURLY_RATE;
     const overnights = parseFloat(el('overnightCount')?.value || 0);
     const overnightPay = overnights * OVERNIGHT_ALLOWANCE;
-    const totalPay = (paidHours * HOURLY_RATE) + holidayPay + bankHolidayPay + creditDaysPay + tripPay + overnightPay; // Proxy paid separately
+    const totalPay = (paidHours * HOURLY_RATE) + holidayPay + bankHolidayPay + tripPay + overnightPay; // Proxy paid separately
     const remainingOvertimeAfterToil = overtimeHours; // All OT paid — shown for reference
 
     // Holiday balance
@@ -974,9 +971,7 @@ function updateTotals() {
     setText('overnightPaySummary', overnightPay.toFixed(2));
     setText('submissionOvernightPay', overnightPay.toFixed(2));
     setText('carriedCreditDisplay', carriedCredit.toFixed(2));
-    setText('creditDaysPayDisplay', creditDaysPay.toFixed(2));
     setText('submissionBankHolidayPay', bankHolidayPay.toFixed(2));
-    setText('submissionCreditDaysPay', creditDaysPay.toFixed(2));
     setText('totalPay', totalPay.toFixed(2));
 
     setText('tripDaysDisplay', tripDays.toString());
@@ -1013,7 +1008,6 @@ function updateTotals() {
             tripExtraHours: tripExtra,
             tripPay: tripPay,
             bankHolidayPay: bankHolidayPay,
-            creditDaysPay: creditDaysPay,
             overnights: overnights,
             overnightPay: overnightPay,
             carriedOverCredit: carriedCredit,
@@ -1583,7 +1577,7 @@ ${overflowPrintRows}<div class="summary">
 <p><strong>Hours paid hourly (excl. trip days):</strong> ${el('submissionHours')?.textContent || '0.00'}</p>
 <p><strong>Trip days (clause 4.3):</strong> ${el('tripDaysDisplay')?.textContent || '0'} × £200 + ${el('tripExtraDisplay')?.textContent || '0.00'} hrs × £23 = £${el('tripPayDisplay')?.textContent || '0.00'}</p>
 <p><strong>Overnight allowance:</strong> ${el('overnightCount')?.value || '0'} × £50 = £${el('overnightPayDisplay')?.textContent || '0.00'} ${el('overnightNotes')?.value ? '(' + el('overnightNotes').value + ')' : ''}</p>
-<p><strong>Bank holiday pay:</strong> £${el('bankHolidayPayDisplay')?.textContent || '0.00'} &nbsp; <strong>Days off covered by credit:</strong> £${el('creditDaysPayDisplay')?.textContent || '0.00'}</p>
+<p><strong>Bank holiday pay:</strong> £${el('bankHolidayPayDisplay')?.textContent || '0.00'}</p>
 <p><strong>TOIL credit carried from previous month:</strong> ${toilFrom} hrs</p>
 <p><strong>Bank Holidays this month:</strong> ${bankHols} days</p>
 <p><strong>TOIL credit to carry forward:</strong> ${toilBal} hrs</p>
