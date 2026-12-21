@@ -192,17 +192,18 @@
                 <div>
                     <strong>Bank Holidays this month:</strong>
                     <input type="number" id="currentBankHolidays" value="0" min="0" step="0.5" onchange="updateTotals();saveData();" style="width:50px;margin-left:5px;"> days<br>
-                    <small>Statutory holidays (counts against entitlement). From Jan 2027, each one not worked is paid at 8 hrs.</small>
+                    <small>Counts against the 28 days. From Jan 2027 filled in automatically from the official dates and paid at the legal rate.</small>
                 </div>
                 <div>
                     <strong>Personal holiday this month:</strong> <span id="personalHolidaysThisMonth">0.00</span> days<br>
-                    <small>Wendy's choice — entered in timesheet rows below</small>
+                    <small>Wendy's choice — entered in timesheet rows below (from Jan 2027: tick Holiday; a part day is worked out from the hours worked)</small>
                 </div>
                 <div>
                     <strong>Employer-directed this month:</strong> <span id="employerDirectedThisMonth">0.00</span> days<br>
                     <small>Covered by TOIL credit — does not reduce 28-day entitlement</small>
                 </div>
             </div>
+            <div id="holidayRateInfo" style="margin-top:12px;font-size:13px;"></div>
             <div style="margin-top:15px;padding:15px;background:white;border-radius:8px;border-left:4px solid #9c27b0;">
                 <strong style="font-size:1.1em;">Year-to-Date Holiday Usage (<span id="currentYearLabel">2025</span>):</strong><br>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px;">
@@ -251,7 +252,7 @@
                     <th>Time In</th>
                     <th>Time Out</th>
                     <th>Hours</th>
-                    <th>Personal Holiday (hrs)</th>
+                    <th id="personalHolHeader">Personal Holiday (hrs)</th>
                     <th>Family Holiday (hrs)</th>
 
                     <th>Comments</th>
@@ -415,8 +416,26 @@ const TRIP_LATE_HOUR = 22;      // care after 22:00 paid hourly on top (rule bef
 // Rules that apply from January 2027 onwards. Earlier months keep the old rules
 // so they still match the payslips Nannytax actually issued.
 const NEW_RULES_FROM = '2027-01';
-const BANK_HOLIDAY_HOURS = 8;   // hours paid per bank holiday not worked (from Jan 2027)
 function newRules() { return getCurrentMonth() >= NEW_RULES_FROM; }
+
+// Holiday pay at the legal rate (from Jan 2027, contract clause 7):
+// 28 days a year including bank holidays. The first 20 days taken in the year,
+// in date order, are paid at her average daily pay over the last 52 weeks she
+// worked (hours worked x £23, overtime included, trip days left out; weeks that
+// contain any holiday, bank holiday, credit day or trip day are skipped).
+// Days after the 20th are paid at her normal day of 6.4 hrs.
+const NORMAL_DAY_HOURS = CONTRACT_HOURS_PER_WEEK / 5;   // 6.4
+const AVERAGE_RATE_DAYS = 20;                            // 4 weeks x 5 days
+// England and Wales bank holidays (gov.uk). Add new years as they are published.
+const BANK_HOLIDAYS = {
+    2025: ['2025-01-01','2025-04-18','2025-04-21','2025-05-05','2025-05-26','2025-08-25','2025-12-25','2025-12-26'],
+    2026: ['2026-01-01','2026-04-03','2026-04-06','2026-05-04','2026-05-25','2026-08-31','2026-12-25','2026-12-28'],
+    2027: ['2027-01-01','2027-03-26','2027-03-29','2027-05-03','2027-05-31','2027-08-30','2027-12-27','2027-12-28'],
+    2028: ['2028-01-03','2028-04-14','2028-04-17','2028-05-01','2028-05-29','2028-08-28','2028-12-25','2028-12-26']
+};
+function hasBankHolidayList(year) { return !!BANK_HOLIDAYS[year]; }
+function isBankHoliday(ds) { return (BANK_HOLIDAYS[ds.slice(0, 4)] || []).includes(ds); }
+function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
 // Hours on a trip day that are paid on top of the £200 day rate:
 // time after 10pm, plus any time before 10pm beyond 12 hours.
@@ -626,6 +645,166 @@ function carriedOverCredit() {
 }
 
 // ═══════════════════════════════════════════
+// HOLIDAY AT THE LEGAL RATE (from Jan 2027)
+// ═══════════════════════════════════════════
+function holidayCellHtml(dateStr) {
+    if (!newRules()) {
+        return `<input type="number" class="time-input" id="personalHoliday_${dateStr}" min="0" max="8" step="0.25" placeholder="0" onchange="updateTotals();saveData();">`;
+    }
+    const info = `<div id="holDayInfo_${dateStr}" style="font-size:10px;color:#666;"></div>`;
+    if (hasBankHolidayList(dateStr.slice(0, 4)) && isBankHoliday(dateStr)) {
+        return `<span style="font-size:11px;font-weight:bold;">Bank holiday</span>${info}`;
+    }
+    return `<label style="font-size:11px;cursor:pointer;"><input type="checkbox" id="holidayDay_${dateStr}" onchange="updateTotals();saveData();"> Holiday</label>${info}`;
+}
+
+// Share of a normal 6.4-hour day not worked (1 = whole day off)
+function holidayFraction(dateStr) {
+    const worked = parseFloat(el('hours_' + dateStr)?.textContent || 0);
+    return Math.max(0, NORMAL_DAY_HOURS - worked) / NORMAL_DAY_HOURS;
+}
+
+// Holiday days in the month on screen, in date order: [{date, fraction, bank}]
+function currentMonthHolidayDays() {
+    const monthStr = getCurrentMonth();
+    const [y, m] = monthStr.split('-').map(Number);
+    const list = [];
+    const useList = hasBankHolidayList(y);
+    if (!useList) {
+        const manual = parseFloat(el('currentBankHolidays')?.value || 0);
+        if (manual > 0) list.push({ date: monthStr + '-01', fraction: manual, bank: true });
+    }
+    for (let d = new Date(y, m - 1, 1); d.getMonth() === m - 1; d.setDate(d.getDate() + 1)) {
+        const dow = d.getDay();
+        if (dow === 0 || dow === 6) continue;
+        const ds = ymd(d);
+        const bank = useList && isBankHoliday(ds);
+        if (!bank && !el('holidayDay_' + ds)?.checked) continue;
+        const fraction = holidayFraction(ds);
+        if (fraction > 0) list.push({ date: ds, fraction, bank });
+    }
+    return list;
+}
+
+// Holiday days (personal + bank) already taken in saved earlier months of the same year
+function holidayDaysTakenBefore(year, monthStr) {
+    const all = getAllMonthlyData();
+    let days = 0;
+    Object.keys(all).forEach(mo => {
+        if (parseInt(mo.slice(0, 4)) !== year || mo >= monthStr) return;
+        days += (all[mo].personalHolidayHours || 0) / 8 + (all[mo].bankHolidays || 0);
+    });
+    return days;
+}
+
+// Hours worked by date across all saved months plus the month on screen,
+// and the dates that make a week unusable for the average.
+function buildWorkHistory() {
+    const hours = {}, excluded = new Set();
+    const cur = getCurrentMonth();
+    const add = (ds, h) => { hours[ds] = (hours[ds] || 0) + h; };
+    const toH = t => { const [h, mm] = t.split(':').map(Number); return h + mm / 60; };
+    for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!/^timesheet_\d{4}-\d{2}$/.test(k) || k === 'timesheet_' + cur) continue;
+        let data;
+        try { data = JSON.parse(localStorage.getItem(k)); } catch (e) { continue; }
+        Object.keys(data).forEach(id => {
+            let mt;
+            if ((mt = id.match(/^timeIn_(\d{4}-\d{2}-\d{2})$/))) {
+                const ds = mt[1];
+                if (data['trip_' + ds] === true) { excluded.add(ds); return; }
+                const tOut = data['timeOut_' + ds];
+                if (!tOut || !data[id]) return;
+                let h = toH(tOut) - toH(data[id]);
+                if (h < 0) h += 24;
+                add(ds, h);
+            } else if ((mt = id.match(/^(personalHoliday|familyHoliday)_(\d{4}-\d{2}-\d{2})$/))) {
+                if (parseFloat(data[id]) > 0) excluded.add(mt[2]);
+            } else if ((mt = id.match(/^holidayDay_(\d{4}-\d{2}-\d{2})$/))) {
+                if (data[id] === true) excluded.add(mt[1]);
+            }
+        });
+        if (data.overflowRows) {
+            try {
+                JSON.parse(data.overflowRows).forEach(r => {
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.hours) add(r.date, parseFloat(r.hours));
+                });
+            } catch (e) {}
+        }
+    }
+    document.querySelectorAll('[id^="hours_"]').forEach(sp => {
+        const ds = sp.id.slice(6);
+        if (isTripDay(ds)) { excluded.add(ds); return; }
+        const h = parseFloat(sp.textContent || 0);
+        if (h) add(ds, h);
+    });
+    document.querySelectorAll('[id^="personalHoliday_"],[id^="familyHoliday_"]').forEach(inp => {
+        if (parseFloat(inp.value) > 0) excluded.add(inp.id.split('_')[1]);
+    });
+    document.querySelectorAll('[id^="holidayDay_"]').forEach(cb => { if (cb.checked) excluded.add(cb.id.split('_')[1]); });
+    getOverflowRows().forEach(r => {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.hours) add(r.date, r.hours);
+    });
+    return { hours, excluded };
+}
+
+// Average daily pay for a holiday on dateStr: the last 52 complete Mon–Sun weeks
+// before that week in which she worked, looking back up to 104 weeks.
+function averageDailyPay(dateStr, hist) {
+    const d = new Date(dateStr + 'T12:00:00');
+    const monday = new Date(d); monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    let weeks = 0, total = 0;
+    for (let w = 1; w <= 104 && weeks < 52; w++) {
+        let wh = 0, skip = false;
+        for (let i = 0; i < 7; i++) {
+            const x = new Date(monday); x.setDate(monday.getDate() - 7 * w + i);
+            const ds = ymd(x);
+            if (hist.excluded.has(ds) || isBankHoliday(ds)) { skip = true; break; }
+            wh += hist.hours[ds] || 0;
+        }
+        if (skip || wh <= 0) continue;
+        weeks++; total += wh;
+    }
+    if (!weeks) return { daily: NORMAL_DAY_HOURS * HOURLY_RATE, weeks: 0, avgWeekHours: 0 };
+    return { daily: (total / weeks) * HOURLY_RATE / 5, weeks, avgWeekHours: total / weeks };
+}
+
+// Price each holiday day this month at the legal rate
+function priceHolidays(year, monthStr) {
+    const list = currentMonthHolidayDays();
+    const r = { personalDays: 0, bankDays: 0, personalPay: 0, bankPay: 0, avgDays: 0, basicDays: 0,
+                before: holidayDaysTakenBefore(year, monthStr), lastAvg: null, perDay: {} };
+    if (!list.length) return r;
+    const hist = buildWorkHistory();
+    let cum = r.before;
+    list.forEach(h => {
+        const atAvg = Math.min(h.fraction, Math.max(0, AVERAGE_RATE_DAYS - cum));
+        const atBasic = h.fraction - atAvg;
+        const avg = atAvg > 0 ? averageDailyPay(h.date, hist) : null;
+        const pay = (avg ? atAvg * avg.daily : 0) + atBasic * NORMAL_DAY_HOURS * HOURLY_RATE;
+        if (h.bank) { r.bankDays += h.fraction; r.bankPay += pay; }
+        else { r.personalDays += h.fraction; r.personalPay += pay; }
+        r.avgDays += atAvg; r.basicDays += atBasic; cum += h.fraction;
+        if (avg) r.lastAvg = avg;
+        r.perDay[h.date] = { fraction: h.fraction, pay, bank: h.bank };
+    });
+    return r;
+}
+
+// Text for the holiday column in exports and the printout
+function holidayCellText(dateStr) {
+    if (!newRules()) return el('personalHoliday_' + dateStr)?.value || '';
+    const dow = new Date(dateStr + 'T12:00:00').getDay();
+    if (dow === 0 || dow === 6) return '';
+    const bank = hasBankHolidayList(dateStr.slice(0, 4)) && isBankHoliday(dateStr);
+    if (!bank && !el('holidayDay_' + dateStr)?.checked) return '';
+    const f = holidayFraction(dateStr);
+    if (f <= 0) return bank ? 'Bank hol (worked)' : '';
+    return f.toFixed(2) + (bank ? ' (bank hol)' : '');
+}
+
+// ═══════════════════════════════════════════
 // TIMESHEET GENERATION
 // ═══════════════════════════════════════════
 function generateTimesheet() {
@@ -643,6 +822,9 @@ function generateTimesheet() {
 
     const tbody = el('timesheetBody');
     tbody.innerHTML = '';
+    setText('personalHolHeader', newRules() ? 'Holiday (days)' : 'Personal Holiday (hrs)');
+    const bhInput = el('currentBankHolidays');
+    if (bhInput) bhInput.disabled = newRules() && hasBankHolidayList(year);
 
     let weekNumber = 1;
     let currentWeekDates = [];
@@ -683,7 +865,7 @@ function generateTimesheet() {
                 <td><input type="time" class="time-input" id="timeIn_${dateStr}" onchange="calculateHours('${dateStr}');saveData();"></td>
                 <td><input type="time" class="time-input" id="timeOut_${dateStr}" onchange="calculateHours('${dateStr}');saveData();"></td>
                 <td class="hours-cell"><span id="hours_${dateStr}">0.00</span></td>
-                <td class="personal-holiday-cell"><input type="number" class="time-input" id="personalHoliday_${dateStr}" min="0" max="8" step="0.25" placeholder="0" onchange="updateTotals();saveData();"></td>
+                <td class="personal-holiday-cell">${holidayCellHtml(dateStr)}</td>
                 <td class="family-holiday-cell">
                     <input type="number" class="time-input" id="familyHoliday_${dateStr}" min="0" max="8" step="0.25" placeholder="0" onchange="updateTotals();saveData();" style="width:50px;">
                 </td>
@@ -772,7 +954,7 @@ function updateTotals() {
         let wh = 0, wph = 0, wfh = 0;
         dates.forEach(ds => {
             wh += parseFloat(el('hours_' + ds)?.textContent || 0);
-            wph += parseFloat(el('personalHoliday_' + ds)?.value || 0);
+            wph += newRules() ? (parseFloat(holidayCellText(ds)) || 0) : parseFloat(el('personalHoliday_' + ds)?.value || 0);
             wfh += parseFloat(el('familyHoliday_' + ds)?.value || 0);
         });
         setText('weekTotal_' + wn, wh.toFixed(2));
@@ -879,6 +1061,18 @@ function updateTotals() {
     // Non-working days (family holiday rows, employer-directed) are covered by TOIL credit.
     // Any remaining credit carries forward. New overtime this month adds to next month's credit.
     const toilCreditFromPrevious = parseFloat(el('toilFromPrevious')?.value || 0);
+    // From Jan 2027: holiday priced at the legal rate (see priceHolidays)
+    let legalHol = null;
+    document.querySelectorAll('[id^="holDayInfo_"]').forEach(e => e.textContent = '');
+    if (newRules()) {
+        legalHol = priceHolidays(year, monthStr);
+        totalPersonalHolidayHours = legalHol.personalDays * 8; // stored as days x 8 so reports show days
+        if (hasBankHolidayList(year)) el('currentBankHolidays').value = parseFloat(legalHol.bankDays.toFixed(2));
+        Object.keys(legalHol.perDay).forEach(ds => {
+            const p = legalHol.perDay[ds];
+            setText('holDayInfo_' + ds, (p.fraction < 1 ? p.fraction.toFixed(2) + ' day · ' : '') + '£' + p.pay.toFixed(2));
+        });
+    }
     const currentBankHolidays = parseFloat(el('currentBankHolidays')?.value || 0);
 
     // Non-working days covered by TOIL credit (employer-directed family holiday hours)
@@ -902,10 +1096,10 @@ function updateTotals() {
     const regularHours = Math.max(0, paidHours - overtimeHours);
     const regularPay = regularHours * HOURLY_RATE;
     // Family holiday covered by TOIL credit — only personal holiday reduces entitlement and generates holiday pay
-    const holidayPay = totalPersonalHolidayHours * HOURLY_RATE;
-    // From Jan 2027: bank holidays not worked are paid at 8 hrs each,
-    // and days off covered by overtime credit are shown as paid at 8 hrs each
-    const bankHolidayPay = newRules() ? currentBankHolidays * BANK_HOLIDAY_HOURS * HOURLY_RATE : 0;
+    // Before 2027 holiday is entered in hours and paid at £23/hr; bank holiday pay was added by Nannytax.
+    // From Jan 2027 personal and bank holidays are paid at the legal rate.
+    const holidayPay = legalHol ? legalHol.personalPay : totalPersonalHolidayHours * HOURLY_RATE;
+    const bankHolidayPay = legalHol ? legalHol.bankPay : 0;
     const overtimePay = overtimeHours * HOURLY_RATE;
     const overnights = parseFloat(el('overnightCount')?.value || 0);
     const overnightPay = overnights * OVERNIGHT_ALLOWANCE;
@@ -958,6 +1152,19 @@ function updateTotals() {
     setText('remainingHolidays', holidayBalance.remaining.toFixed(1));
     setText('personalHolidaysRemaining', holidayBalance.remaining.toFixed(1));
     setText('holidaysTotal', entitlement.toFixed(1));
+    const rateInfo = el('holidayRateInfo');
+    if (rateInfo) {
+        if (legalHol) {
+            const avgTxt = legalHol.lastAvg
+                ? `average day £${legalHol.lastAvg.daily.toFixed(2)} (${legalHol.lastAvg.avgWeekHours.toFixed(1)} hrs a week over ${legalHol.lastAvg.weeks} weeks)`
+                : 'average day — none needed this month';
+            rateInfo.innerHTML = `<strong>Holiday pay at the legal rate:</strong> ${legalHol.avgDays.toFixed(2)} day(s) at her ${avgTxt}; ` +
+                `${legalHol.basicDays.toFixed(2)} day(s) at her normal day (6.4 hrs = £${(NORMAL_DAY_HOURS * HOURLY_RATE).toFixed(2)}).<br>` +
+                `<small>Days taken earlier this year: ${legalHol.before.toFixed(2)}. The first ${AVERAGE_RATE_DAYS} days of the year are paid at her average.</small>`;
+        } else {
+            rateInfo.innerHTML = '';
+        }
+    }
 
     setText('proxyTotalPay', proxyTotalPay.toFixed(2));
     setText('proxyPayDisplay', proxyTotalPay.toFixed(0));
@@ -1008,6 +1215,7 @@ function updateTotals() {
             tripExtraHours: tripExtra,
             tripPay: tripPay,
             bankHolidayPay: bankHolidayPay,
+            holidayPay: holidayPay,
             overnights: overnights,
             overnightPay: overnightPay,
             carriedOverCredit: carriedCredit,
@@ -1041,10 +1249,14 @@ function calculateHolidayBalance(forYear, currentMonthStr) {
         const monthYear = parseInt(currentMonthStr.split('-')[0]);
         if (monthYear === year) {
             // Use what is on screen now for the month being edited
-            bankHols += parseFloat(el('currentBankHolidays')?.value || 0);
-            document.querySelectorAll('[id^="personalHoliday_"]').forEach(i => {
-                personalHols += (parseFloat(i.value) || 0) / 8;
-            });
+            if (currentMonthStr >= NEW_RULES_FROM) {
+                currentMonthHolidayDays().forEach(h => { if (h.bank) bankHols += h.fraction; else personalHols += h.fraction; });
+            } else {
+                bankHols += parseFloat(el('currentBankHolidays')?.value || 0);
+                document.querySelectorAll('[id^="personalHoliday_"]').forEach(i => {
+                    personalHols += (parseFloat(i.value) || 0) / 8;
+                });
+            }
         }
     }
 
@@ -1407,7 +1619,7 @@ function generateCSV() {
         const timeIn = el('timeIn_' + dateStr)?.value || '';
         const timeOut = el('timeOut_' + dateStr)?.value || '';
         const hours = el('hours_' + dateStr)?.textContent || '0.00';
-        const ph = el('personalHoliday_' + dateStr)?.value || '';
+        const ph = holidayCellText(dateStr);
         const fh = el('familyHoliday_' + dateStr)?.value || '';
         const comments = (el('comments_' + dateStr)?.value || '').replace(/"/g, '""');
         const trip = isTripDay(dateStr) ? 'Yes' : '';
@@ -1523,7 +1735,7 @@ function printTimesheet() {
         const timeIn = el('timeIn_' + dateStr)?.value || '';
         const timeOut = el('timeOut_' + dateStr)?.value || '';
         const hours = el('hours_' + dateStr)?.textContent || '0.00';
-        const ph = el('personalHoliday_' + dateStr)?.value || '';
+        const ph = holidayCellText(dateStr);
         const fh = el('familyHoliday_' + dateStr)?.value || '';
         const comments = el('comments_' + dateStr)?.value || '';
 
