@@ -95,9 +95,9 @@
                 <div>Days remaining this year</div>
             </div>
             <div class="info-box">
-                <h3>TOIL Credit</h3>
+                <h3>Paid OT</h3>
                 <div class="value"><span id="toilBalance">0</span></div>
-                <div>Hours of credit available</div>
+                <div>Hours of Paid OT available</div>
             </div>
             <div class="info-box">
                 <h3>Proxy Parenting</h3>
@@ -153,29 +153,29 @@
 
         <!-- TOIL -->
         <div class="toil-tracking-section">
-            <h3 style="margin-top:0;color:#c2185b;">⏱️ TOIL (Time Off In Lieu) Management</h3>
-            <p style="font-size:12px;color:#555;margin:0 0 12px 0;">Wendy is paid for all hours including overtime each month. When she cannot work due to your circumstances, TOIL credit earned from previous overtime covers her contract pay. Enter non-working days in the timesheet rows using the Family Holiday column — those hours are covered by the TOIL credit balance below.</p>
+            <h3 style="margin-top:0;color:#c2185b;">⏱️ Paid OT (overtime already paid)</h3>
+            <p style="font-size:12px;color:#555;margin:0 0 12px 0;">Wendy is paid for all hours including overtime each month. When she cannot work due to your circumstances, Paid OT earned from previous overtime covers her contract pay. Enter non-working days in the timesheet rows using the Family Holiday column — those hours are covered by the Paid OT balance below.</p>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;">
                 <div>
-                    <strong>TOIL credit carried from previous month:</strong>
+                    <strong>Paid OT carried from previous month:</strong>
                     <input type="number" id="toilFromPrevious" value="0" step="0.5" min="0" onchange="updateTotals();saveData();" style="width:60px;margin-left:5px;"> hrs<br>
                     <small>Overtime hours earned in previous months available to offset non-working days this month. Each non-working day = 8hrs.</small>
                 </div>
                 <div>
-                    <strong>TOIL credit used this month:</strong> <span id="toilUsedThisMonth">0.00</span> hrs<br>
-                    <small>Hours drawn from TOIL credit to cover non-working days (family holiday rows)</small>
+                    <strong>Paid OT used this month:</strong> <span id="toilUsedThisMonth">0.00</span> hrs<br>
+                    <small>Hours drawn from Paid OT to cover non-working days (family holiday rows)</small>
                 </div>
                 <div>
-                    <strong>TOIL credit to carry forward:</strong> <span id="toilToCarryForward">0.00</span> hrs<br>
-                    <small>Remaining credit available for future non-working periods</small>
+                    <strong>Paid OT to carry forward:</strong> <span id="toilToCarryForward">0.00</span> hrs<br>
+                    <small>Remaining Paid OT available for future non-working periods</small>
                 </div>
                 <div>
-                    <strong>Credit remaining after this month:</strong> <span id="toilCreditRemaining" style="font-size:1.1em;font-weight:bold;">0.00</span> hrs<br>
-                    <small id="toilCreditStatus" style="color:#4CAF50;">✅ Within credit limit</small>
+                    <strong>Paid OT remaining after this month:</strong> <span id="toilCreditRemaining" style="font-size:1.1em;font-weight:bold;">0.00</span> hrs<br>
+                    <small id="toilCreditStatus" style="color:#4CAF50;">✅ Within Paid OT balance</small>
                 </div>
                 <div>
                     <strong>Overtime earned this month:</strong> <span id="toilOvertimeEarned">0.00</span> hrs<br>
-                    <small>Added to TOIL credit balance for next month</small>
+                    <small>Added to Paid OT balance for next month</small>
                 </div>
             </div>
         </div>
@@ -200,7 +200,7 @@
                 </div>
                 <div>
                     <strong>Employer-directed this month:</strong> <span id="employerDirectedThisMonth">0.00</span> days<br>
-                    <small>Covered by TOIL credit — does not reduce 28-day entitlement</small>
+                    <small>Covered by Paid OT — does not reduce 28-day entitlement</small>
                 </div>
             </div>
             <div id="holidayRateInfo" style="margin-top:12px;font-size:13px;"></div>
@@ -209,7 +209,7 @@
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px;">
                     <div>Bank Holidays: <strong><span id="bankHolidaysUsed">0.0</span> days</strong></div>
                     <div>Personal Holiday: <strong><span id="personalHolidaysUsed">0.0</span> days</strong></div>
-                    <div>TOIL-Covered: <strong><span id="employerDirectedUsed">0.0</span> days</strong> <small style="color:#888;">(not from entitlement)</small></div>
+                    <div>Covered by Paid OT: <strong><span id="employerDirectedUsed">0.0</span> days</strong> <small style="color:#888;">(not from entitlement)</small></div>
                     <div style="color:#9c27b0;font-size:1.05em;">Total Used: <strong><span id="totalHolidaysUsed">0.0</span> days</strong></div>
                     <div style="color:#4CAF50;font-size:1.1em;">Remaining: <strong><span id="remainingHolidays">11.6</span> days</strong></div>
                 </div>
@@ -218,7 +218,7 @@
 
         <div class="legend">
             <span class="legend-item personal-holiday-cell"><strong>Personal Holiday</strong> — Wendy's choice (reduces 28-day entitlement)</span>
-            <span class="legend-item family-holiday-cell"><strong>Family Holiday</strong> — Employer-directed non-working day, covered by TOIL credit (8hrs per day)</span>
+            <span class="legend-item family-holiday-cell"><strong>Family Holiday</strong> — Employer-directed non-working day, covered by Paid OT (8hrs per day)</span>
             <span class="legend-item" style="background:#e3f2fd;"><strong>✈ Trip day</strong> — travelling with the family (clause 4.3): £200/day for up to 12 hrs, plus £23/hr beyond 12 hrs (from Jan 2027; before that, after 10pm or beyond 12 hrs). Hours still recorded, but paid at the day rate, not hourly</span>
             <span class="legend-item" style="background:#fff8dc;"><strong>🔸 Weekend</strong> — counts toward weekly 32hr threshold; hours over 32 that week = overtime</span>
         </div>
@@ -226,7 +226,7 @@
         <!-- OVERFLOW HOURS FROM PREVIOUS MONTH -->
         <div style="background:linear-gradient(135deg,#e8eaf6,#c5cae9);padding:15px;border-radius:10px;margin:15px 0;border-left:5px solid #3f51b5;">
             <h3 style="margin-top:0;color:#283593;">📋 Hours Carried From Previous Month</h3>
-            <p style="font-size:12px;color:#444;margin:0 0 10px 0;">Use this section for hours from the previous month that are being paid in this month's submission. Pick the actual date worked: any hours over 32 in that Mon–Sun week (together with the days already recorded last month) count as overtime credit. Credit from these hours this month: <strong><span id="carriedCreditDisplay">0.00</span> hrs</strong>.</p>
+            <p style="font-size:12px;color:#444;margin:0 0 10px 0;">Use this section for hours from the previous month that are being paid in this month's submission. Pick the actual date worked: any hours over 32 in that Mon–Sun week (together with the days already recorded last month) count towards Paid OT. Paid OT from these hours this month: <strong><span id="carriedCreditDisplay">0.00</span> hrs</strong>.</p>
             <table class="timesheet-table" id="overflowTable" style="margin-bottom:5px;">
                 <thead>
                     <tr>
@@ -272,9 +272,9 @@
                     <small style="color:#666;">(hours over 32 in each Mon–Sun week, excluding trip days)</small>
                 </div>
                 <div>
-                    <strong>TOIL Credit Used This Month:</strong> <span id="toilOffset">0.00</span> hrs<br>
+                    <strong>Paid OT Used This Month:</strong> <span id="toilOffset">0.00</span> hrs<br>
                     <strong>Overtime Earned This Month:</strong> <span id="remainingOvertime">0.00</span> hrs<br>
-                    <strong>TOIL Credit to Carry Forward:</strong> <span id="toilCarryDisplay">0.00</span> hrs
+                    <strong>Paid OT to Carry Forward:</strong> <span id="toilCarryDisplay">0.00</span> hrs
                 </div>
                 <div>
                     <strong>Regular Pay:</strong> £<span id="regularPayDisplay">0.00</span><br>
@@ -331,16 +331,16 @@
                 <p>Days remaining this year</p>
             </div>
             <div class="card">
-                <h3>TOIL Balance</h3>
+                <h3>Paid OT</h3>
                 <div class="metric" id="dashboardToilBalance">0</div>
-                <p>Hours of credit available</p>
+                <p>Hours of Paid OT available</p>
             </div>
         </div>
         <div class="card">
             <h3>Recent Months Overview</h3>
             <table class="data-table">
                 <thead>
-                    <tr><th>Month</th><th>Hours</th><th>Personal Hol.</th><th>Family Hol.</th><th>Bank Hols</th><th>TOIL</th><th>Proxy Pay</th><th>Gross Pay</th></tr>
+                    <tr><th>Month</th><th>Hours</th><th>Personal Hol.</th><th>Family Hol.</th><th>Bank Hols</th><th>Paid OT</th><th>Proxy Pay</th><th>Gross Pay</th></tr>
                 </thead>
                 <tbody id="monthlyOverviewBody"></tbody>
             </table>
@@ -1081,9 +1081,9 @@ function updateTotals() {
     // Overdraw protection — warn if family holiday exceeds available TOIL credit
     if (toilCreditUsed > toilCreditFromPrevious && toilCreditFromPrevious > 0) {
         const overdrawAmt = (toilCreditUsed - toilCreditFromPrevious).toFixed(2);
-        showStatus(`⚠️ Warning: Family holiday hours (${toilCreditUsed.toFixed(2)}hrs) exceed available TOIL credit (${toilCreditFromPrevious.toFixed(2)}hrs) by ${overdrawAmt}hrs. Reduce family holiday entries or increase TOIL credit carried forward.`, 'error');
+        showStatus(`⚠️ Warning: Family holiday hours (${toilCreditUsed.toFixed(2)}hrs) exceed available Paid OT (${toilCreditFromPrevious.toFixed(2)}hrs) by ${overdrawAmt}hrs. Reduce family holiday entries or increase Paid OT carried forward.`, 'error');
     } else if (toilCreditUsed > toilCreditFromPrevious && toilCreditFromPrevious === 0) {
-        showStatus(`⚠️ Warning: Family holiday hours entered but no TOIL credit available. Either add TOIL credit from previous month or remove family holiday entries.`, 'error');
+        showStatus(`⚠️ Warning: Family holiday hours entered but no Paid OT available. Either add Paid OT from previous month or remove family holiday entries.`, 'error');
     }
 
     const toilCreditRemaining = Math.max(0, toilCreditFromPrevious - toilCreditUsed);
@@ -1134,11 +1134,11 @@ function updateTotals() {
             if (creditStatusEl) creditStatusEl.style.color = '#dc3545';
         } else if (creditLeft === 0 && toilCreditUsed > 0) {
             creditRemainingEl.style.color = '#ff9800';
-            if (creditStatusEl) creditStatusEl.innerHTML = '⚠️ Credit fully used';
+            if (creditStatusEl) creditStatusEl.innerHTML = '⚠️ Paid OT fully used';
             if (creditStatusEl) creditStatusEl.style.color = '#ff9800';
         } else {
             creditRemainingEl.style.color = '#4CAF50';
-            if (creditStatusEl) creditStatusEl.innerHTML = '✅ Within credit limit';
+            if (creditStatusEl) creditStatusEl.innerHTML = '✅ Within Paid OT balance';
             if (creditStatusEl) creditStatusEl.style.color = '#4CAF50';
         }
     }
@@ -1447,11 +1447,11 @@ function generateAnnualReport() {
     html += `<div class="card"><h4 style="margin:0 0 5px;">Family Hol.</h4><div class="metric" style="font-size:1.4em;">${(annualFamilyHol/8).toFixed(1)}</div><p style="margin:0;font-size:12px;">days</p></div>`;
     html += `<div class="card"><h4 style="margin:0 0 5px;">Bank Hols</h4><div class="metric" style="font-size:1.4em;">${annualBankHols.toFixed(1)}</div><p style="margin:0;font-size:12px;">days</p></div>`;
     html += `<div class="card"><h4 style="margin:0 0 5px;">Proxy Pay</h4><div class="metric" style="font-size:1.4em;">£${annualProxy.toFixed(0)}</div></div>`;
-    html += `<div class="card"><h4 style="margin:0 0 5px;">TOIL Balance</h4><div class="metric" style="font-size:1.4em;">${finalToil.toFixed(1)}</div><p style="margin:0;font-size:12px;">hours</p></div>`;
+    html += `<div class="card"><h4 style="margin:0 0 5px;">Paid OT</h4><div class="metric" style="font-size:1.4em;">${finalToil.toFixed(1)}</div><p style="margin:0;font-size:12px;">hours</p></div>`;
     html += '</div>';
 
     if (monthlyData.length > 0) {
-        html += '<table class="data-table"><thead><tr><th>Month</th><th>Hours</th><th>Personal Hol.</th><th>Family Hol.</th><th>Bank Hols</th><th>Overtime</th><th>TOIL</th><th>Proxy Pay</th><th>Gross Pay</th></tr></thead><tbody>';
+        html += '<table class="data-table"><thead><tr><th>Month</th><th>Hours</th><th>Personal Hol.</th><th>Family Hol.</th><th>Bank Hols</th><th>Overtime</th><th>Paid OT</th><th>Proxy Pay</th><th>Gross Pay</th></tr></thead><tbody>';
         monthlyData.forEach(m => {
             html += `<tr>
                 <td><a href="javascript:void(0)" onclick="switchToMonth('${m.key}')" style="color:#4CAF50;font-weight:bold;">${m.month}</a></td>
@@ -1482,13 +1482,13 @@ function updateDataOverview() {
     let html = `<div style="margin:15px 0;padding:15px;background:#f8f9fa;border-radius:8px;">
         <strong>Current Balances (${new Date().getFullYear()}):</strong><br>
         Holiday Remaining: ${hb.remaining.toFixed(1)} days &nbsp;|&nbsp;
-        TOIL Balance: ${toilBal.toFixed(1)} hours &nbsp;|&nbsp;
+        Paid OT: ${toilBal.toFixed(1)} hours &nbsp;|&nbsp;
         Bank Hols Used: ${hb.bankHolidaysUsed.toFixed(1)} days &nbsp;|&nbsp;
         Personal Hol Used: ${hb.personalHolidaysUsed.toFixed(1)} days
     </div>`;
     html += `<p>Months with data: <strong>${Object.keys(allData).length}</strong></p>`;
     if (Object.keys(allData).length > 0) {
-        html += '<table class="data-table"><thead><tr><th>Month</th><th>Hours</th><th>Personal Hol.</th><th>Family Hol.</th><th>TOIL</th><th>Proxy Pay</th><th>Earnings</th></tr></thead><tbody>';
+        html += '<table class="data-table"><thead><tr><th>Month</th><th>Hours</th><th>Personal Hol.</th><th>Family Hol.</th><th>Paid OT</th><th>Proxy Pay</th><th>Earnings</th></tr></thead><tbody>';
         Object.keys(allData).sort().reverse().forEach(month => {
             const d = allData[month];
             const name = new Date(month + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
@@ -1593,7 +1593,7 @@ function exportAnnualCSV() {
     const year = prompt('Enter year to export (e.g. 2025):');
     if (!year) return;
     const allData = getAllMonthlyData();
-    let csv = 'Month,Hours Worked,Personal Holiday Days,Family Holiday Days,Bank Holiday Days,TOIL Balance,Overtime Hours,Proxy Pay,Gross Pay\n';
+    let csv = 'Month,Hours Worked,Personal Holiday Days,Family Holiday Days,Bank Holiday Days,Paid OT,Overtime Hours,Proxy Pay,Gross Pay\n';
     for (let m = 1; m <= 12; m++) {
         const key = year + '-' + String(m).padStart(2, '0');
         const d = allData[key];
@@ -1790,9 +1790,9 @@ ${overflowPrintRows}<div class="summary">
 <p><strong>Trip days (clause 4.3):</strong> ${el('tripDaysDisplay')?.textContent || '0'} × £200 + ${el('tripExtraDisplay')?.textContent || '0.00'} hrs × £23 = £${el('tripPayDisplay')?.textContent || '0.00'}</p>
 <p><strong>Overnight allowance:</strong> ${el('overnightCount')?.value || '0'} × £50 = £${el('overnightPayDisplay')?.textContent || '0.00'} ${el('overnightNotes')?.value ? '(' + el('overnightNotes').value + ')' : ''}</p>
 <p><strong>Bank holiday pay:</strong> £${el('bankHolidayPayDisplay')?.textContent || '0.00'}</p>
-<p><strong>TOIL credit carried from previous month:</strong> ${toilFrom} hrs</p>
+<p><strong>Paid OT carried from previous month:</strong> ${toilFrom} hrs</p>
 <p><strong>Bank Holidays this month:</strong> ${bankHols} days</p>
-<p><strong>TOIL credit to carry forward:</strong> ${toilBal} hrs</p>
+<p><strong>Paid OT to carry forward:</strong> ${toilBal} hrs</p>
 <p><strong>Total Gross Pay (excl. proxy):</strong> £${totalPay}</p>
 <p><strong>Rate:</strong> £23.00/hour</p>
 </div>
